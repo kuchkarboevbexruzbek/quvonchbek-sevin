@@ -20,10 +20,10 @@ function captions(s,t){if(!s.text)return;const words=s.text.split(' ').map(w=>({
  let x=W/2-width()/2;for(const w of ch){g.font=`${size}px "Lilita One"`;const m=w.hot?1.12:1,ww=g.measureText(w.w).width*m;const p=seg(t,w.t,w.t+.16);if(p>0){const k=back(p);text(w.w,x+ww/2,y,size*m,w.hot?'#FFD640':'#FFFFFF',{sx:lerp(.4,1,k),sy:lerp(.4,1,k),alpha:clamp(p*3),rot:w.hot?-.02:0})}x+=ww+gap()}}
 /* HUS! yozuvi */
 let pushNo=0;
-export function pushFx(t,t0,label='HUS!',n,i=0,last=1){const p=seg(t,t0,t0+.14);if(p<=0)return;const o=1-seg(t,t0+(last?.62:.5),t0+(last?.8:.6));const cx=W/2+(i?95:-110)*(last&&!i?0:1),cy=i?560:440;
+export function pushFx(t,t0,label='HUS!',n,i=0,last=1){const p=seg(t,t0,t0+.14);if(p<=0)return;const o=1-seg(t,t0+(last?.62:.5),t0+(last?.8:.6));const cx=W/2+(i?95:-110)*(last&&!i?0:1),cy=i?505:410;
  g.save();g.globalAlpha=.5*o*(1-seg(t,t0,t0+.6)*.7);g.translate(cx,900);for(let i=0;i<34;i++){const a=i/34*6.283+Math.sin(i*7)*.05;const r0=640+((i*137)%160),w=.018+.012*((i*31)%5)/5;g.fillStyle=i%3?'#fff':'#FFD640';g.beginPath();g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);g.lineTo(Math.cos(a-w)*1500,Math.sin(a-w)*1500);g.lineTo(Math.cos(a+w)*1500,Math.sin(a+w)*1500);g.fill()}g.restore();
  const k=lerp(2.2,1,back(p))*ei(o),sh=(1-seg(t,t0+.1,t0+.4))*16;text(label,cx+Math.sin(t*90)*sh,cy+Math.cos(t*77)*sh,330,i?'#FFD640':'#3BE35A',{rot:i?.08:-.08,sx:k,sy:k,alpha:o>0?clamp(p*2.5):0,sw:.17});
- if(n){const q=back(seg(t,t0+.12,t0+.3));if(q>0)text('#'+n,cx+(i?-300:310),cy+190,110,'#FFFFFF',{rot:.06,sx:q*ei(o),sy:q*ei(o),alpha:o>0?1:0})}}
+ if(n){const q=back(seg(t,t0+.12,t0+.3));if(q>0)text('#'+n,cx+(i?-300:310),cy+168,104,'#FFFFFF',{rot:.06,sx:q*ei(o),sy:q*ei(o),alpha:o>0?1:0})}}
 const cache={};let order=[];
 function setOf(name){if(!cache[name]){if(order.length>3){const old=order.shift();cache[old].scene.traverse(o=>{if(o.isInstancedMesh)o.dispose()});delete cache[old]}cache[name]=buildSet(name,R);order.push(name)}return cache[name]}
 const MD={arena:'day',town:'day',mt:'day',kings:'stone',slope:'day',summit:'dusk',plaza:'day',home:'night'};
