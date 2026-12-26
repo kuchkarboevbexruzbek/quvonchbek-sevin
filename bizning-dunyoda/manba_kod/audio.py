@@ -33,11 +33,18 @@ def monster():return rev(growl(70,30,2.4,(260,620,1400),17),2,.5)
 def howl(d=1.2):t=T(d);f=np.interp(t,[0,.25,.8,d],[330,620,600,420])*(1+.012*np.sin(2*np.pi*6*t));return rev(sum(np.sin(2*np.pi*np.cumsum(f*k)/SR)/k**1.6 for k in(1,2,3,4))*np.sin(np.pi*t/d)**.7,1.4,.5)
 def screech():t=T(.6);f=sweep(2300,1500,t)*(1+.03*np.sin(2*np.pi*38*t));return rev(np.tanh(2*saw(f,t)*.5+.3*nz(.6))*env(t,.03,.25),.8,.3)
 def snort():t=T(.5);return norm(filt(nz(.5),[150,900],'band')*np.sin(np.pi*t/.5)**.5*(1+.6*np.sin(2*np.pi*31*t)))
-def push():# "PUSH!" - portlash + u + sh + 808
-    d=.95;t=T(d);x=np.zeros_like(t);p=T(.025);x[:len(p)]+=filt(nz(.025),2500)*np.exp(-p*90)*2.2
-    v=T(.2);f=sweep(190,120,v);g=saw(f,v)+.15*nz(.2);u=filt(g,[330,560],'band')*2.6+filt(g,[850,1200],'band')*1.4+.2*filt(g,[2200,2700],'band');u=norm(np.tanh(2*u))*np.sin(np.pi*np.clip(v/.2,0,1)**.5);s=int(.02*SR);x[s:s+len(u)]+=u*.95
-    h=T(.36);sh=filt(nz(.36),[2200,7500],'band',3);sh=norm(sh)*np.minimum(1,h/.04)*np.exp(-np.maximum(0,h-.12)*9);s=int(.17*SR);x[s:s+len(sh)]+=sh*.6
-    b=sinf(sweep(120,42,t,.35))*np.exp(-t*4.2);return norm(np.tanh(1.5*(x+.95*b)))
+def _hus(f0=235,f1=175,k=1.0,punch=.7):# "HUS!" - nafasli h + u + s (bitta anjimaniya)
+    d=.62;t=T(d);x=np.zeros_like(t)
+    h=T(.085);a=filt(nz(.085),[420,1000],'band')*1.5+.55*filt(nz(.085),[1500,3200],'band');a=norm(a)*np.sin(np.pi*h/.085)**.7;x[:len(a)]+=a*.6
+    v=T(.17);f=sweep(f0,f1,v)*(1+.012*np.sin(2*np.pi*27*v));g=saw(f,v)+.22*nz(.17);u=filt(g,[300*k,470*k],'band')*2.7+filt(g,[720*k,1020*k],'band')*1.5+.22*filt(g,[2300*k,2900*k],'band')+.12*filt(g,[3300*k,3900*k],'band');u=norm(np.tanh(1.8*u))*np.minimum(1,v/.018)*np.clip((.17-v)/.05,0,1)**.6;q=int(.06*SR);x[q:q+len(u)]+=u*.95
+    z=T(.27);c=filt(nz(.27),[4800,9800],'band',3)+.25*filt(nz(.27),[3400,4800],'band');c=norm(c)*np.minimum(1,z/.03)*np.exp(-np.maximum(0,z-.09)*13);q=int(.205*SR);x[q:q+len(c)]+=c*.5
+    b=sinf(sweep(112,46,t,.3))*np.exp(-t*9);return norm(np.tanh(1.3*(x+punch*b)))
+def hus():return _hus()
+def hus2():return _hus(262,168,1.0,.95)
+def husall():# hamma birga: 6 ta ovoz sal siljib
+    x=np.zeros(int(.85*SR))
+    for f0,k,o,a in((235,1,0,1),(300,1.14,.012,.7),(185,.92,.02,.8),(330,1.2,.03,.55),(145,.84,.026,.8),(262,1.06,.04,.6)):h=_hus(f0,f0*.72,k,.5);q=int(o*SR);x[q:q+len(h)]+=h*a
+    return rev(norm(x),.7,.25)
 def touch():t=T(.7);return rev(sum(np.sin(2*np.pi*f*t)*np.exp(-t*(5+i)) for i,f in enumerate((880,1320,1760,2640)))*.5+thud_pad(t),1,.4)
 def thud_pad(t):return .8*np.sin(2*np.pi*70*t)*np.exp(-t*12)
 def arp(fs,dt,dec=6,kind=1):
@@ -107,7 +114,7 @@ def rumble(d=2.6):t=T(d);return norm(filt(nz(d),110)*np.sin(np.pi*t/d)**.6*(1+.4
 def eyes():return rev(norm(.7*boom(1.2)+.6*np.pad(arp([196,277,392,554],.03,3)[:len(T(1.2))],(0,max(0,len(T(1.2))-len(arp([196,277,392,554],.03,3)))))),1.4,.5)
 def drone(d=2.8):t=T(d);return norm(filt(saw(55*np.ones_like(t),t)+saw(55.4*np.ones_like(t),t)+.5*saw(82.6*np.ones_like(t),t),260)*np.sin(np.pi*t/d)**.6)
 FX=dict(crash=_crash,choir=choirfx)
-VOL=dict(push=1.0,boom=.8,roar=.75,monster=.95,crash=.8,cagebreak=.8,wind=.35,crowd=.3,laugh=.45,steps=.4,gallop=.6,cricket=.12,drone=.4,choir=.45,rumble=.8,coins=.28,howl=.4,screech=.28,whoosh=.45,tick=.3,magic=.35,touch=.55,morph=.6,ding=.45,pop=.6,chirp=.5,sad=.4,blink=.25,fire=.6,charge=.6,heart=.95,riser=.5,fizzle=.35,snort=.6,sting=.5,trip=.55)
+VOL=dict(hus=.95,hus2=1.0,husall=1.05,boom=.8,roar=.75,monster=.95,crash=.8,cagebreak=.8,wind=.35,crowd=.3,laugh=.45,steps=.4,gallop=.6,cricket=.12,drone=.4,choir=.45,rumble=.8,coins=.28,howl=.4,screech=.28,whoosh=.45,tick=.3,magic=.35,touch=.55,morph=.6,ding=.45,pop=.6,chirp=.5,sad=.4,blink=.25,fire=.6,charge=.6,heart=.95,riser=.5,fizzle=.35,snort=.6,sting=.5,trip=.55)
 mus=np.zeros(N);sfx=np.zeros(N)
 def add(buf,x,t,v=1):
     s=int(t*SR);
@@ -191,7 +198,7 @@ for k in range(steps8):
     if m=='end' and _<.1:
         for i in range(3):A('pad',P(i)-12,.2,3.2);A('bell',P(i,1),.15,2.5)
 wet=rev(mus,1.1,.13)[:N];mus=norm(wet)
-# SFX kuchli joylarda musiqa pasayadi; PUSH kadrlarida deyarli o'chadi
+# SFX kuchli joylarda musiqa pasayadi; HUS kadrlarida deyarli o'chadi
 e=np.abs(sfx);w=int(.03*SR);e=np.convolve(e,np.ones(w)/w,'same');e=filt(np.maximum(e,0),5);duck=1/(1+2.6*np.clip(e,0,1))
 g=np.ones(N)
 for s in TL['shots']:
