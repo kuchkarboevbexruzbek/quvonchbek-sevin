@@ -2,6 +2,7 @@
 import json,numpy as np,sys
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io import wavfile
+from scipy.ndimage import uniform_filter1d as U1
 SR=44100;TL=json.load(open('timeline.json'));N=int((TL['frames']/30+.4)*SR);rs=np.random.RandomState(4)
 def T(d):return np.arange(int(d*SR))/SR
 def filt(x,f,kind='low',o=2):return sosfilt(butter(o,np.clip(np.array(f)/(SR/2),1e-4,.99),kind,output='sos'),x)
@@ -114,7 +115,7 @@ def rumble(d=2.6):t=T(d);return norm(filt(nz(d),110)*np.sin(np.pi*t/d)**.6*(1+.4
 def eyes():return rev(norm(.7*boom(1.2)+.6*np.pad(arp([196,277,392,554],.03,3)[:len(T(1.2))],(0,max(0,len(T(1.2))-len(arp([196,277,392,554],.03,3)))))),1.4,.5)
 def drone(d=2.8):t=T(d);return norm(filt(saw(55*np.ones_like(t),t)+saw(55.4*np.ones_like(t),t)+.5*saw(82.6*np.ones_like(t),t),260)*np.sin(np.pi*t/d)**.6)
 FX=dict(crash=_crash,choir=choirfx)
-VOL=dict(hus=.95,hus2=1.0,husall=1.05,boom=.8,roar=.75,monster=.95,crash=.8,cagebreak=.8,wind=.35,crowd=.3,laugh=.45,steps=.4,gallop=.6,cricket=.12,drone=.4,choir=.45,rumble=.8,coins=.28,howl=.4,screech=.28,whoosh=.45,tick=.3,magic=.35,touch=.55,morph=.6,ding=.45,pop=.6,chirp=.5,sad=.4,blink=.25,fire=.6,charge=.6,heart=.95,riser=.5,fizzle=.35,snort=.6,sting=.5,trip=.55)
+VOL=dict(hus=.32,hus2=.36,husall=.4,boom=.8,roar=.75,monster=.95,crash=.8,cagebreak=.8,wind=.35,crowd=.3,laugh=.45,steps=.4,gallop=.6,cricket=.12,drone=.4,choir=.45,rumble=.8,coins=.28,howl=.4,screech=.28,whoosh=.45,tick=.3,magic=.35,touch=.55,morph=.6,ding=.45,pop=.6,chirp=.5,sad=.4,blink=.25,fire=.6,charge=.6,heart=.95,riser=.5,fizzle=.35,snort=.6,sting=.5,trip=.55)
 mus=np.zeros(N);sfx=np.zeros(N)
 def add(buf,x,t,v=1):
     s=int(t*SR);
@@ -205,7 +206,17 @@ for s in TL['shots']:
     if 'push' in s['mood']:
         a=int(s['start']*SR);b=int((s['start']+s['dur'])*SR);g[a:b]=.35
 g=np.convolve(g,np.ones(2000)/2000,'same')
-for nm,out in(('mix',mus*.42*duck*g+sfx*.62),('musiqa',mus*.6*g)):
+import os
+if os.path.exists('out/voice.wav'):
+    vo=wavfile.read('out/voice.wav')[1]/32767.;vo=np.pad(vo,(0,max(0,N-len(vo))))[:N];q=np.convolve(np.abs(vo),np.ones(int(.05*SR))/int(.05*SR),'same');q=np.maximum(filt(q,4),0);vd=1/(1+9*np.clip(q,0,.4));sd=1/(1+4.5*np.clip(q,0,.4))
+else:vo=np.zeros(N);vd=sd=1
+bg=mus*.36*duck*g*vd+sfx*.5*sd;vx=vo*.95
+if np.abs(vo).max()>0:# gapirayotganda fon ovozdan kamida ~10 dB past
+    r=lambda z,ms:np.sqrt(np.maximum(U1(z*z,int(ms*SR/1000)),1e-10))
+    ve=r(vx,260);be=r(bg,90);act=np.clip((ve-.012)/.03,0,1);gain=np.minimum(1,ve*.31/be);gain=1-act*(1-gain)
+    n=int(.05*SR);gain=U1(U1(gain,n),n);bg=bg*gain
+np.save('out/bg.npy',bg.astype(np.float32));np.save('out/vx.npy',vx.astype(np.float32))
+for nm,out in(('mix',bg+vx),('musiqa',mus*.6*g)):
     y=np.tanh(1.25*out);y=y/np.abs(y).max()*.93;n=int(.5*SR);y[-n:]*=np.linspace(1,0,n)
     d=int(.011*SR);hi=filt(y,2500,'high');L=y+.10*np.roll(hi,d);Rr=y-.10*np.roll(hi,d);st=np.stack([L,Rr],1);st=st/np.abs(st).max()*.93
     wavfile.write(f'out/{nm}.wav',SR,(st*32767).astype(np.int16))
